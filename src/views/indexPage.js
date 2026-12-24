@@ -14,7 +14,10 @@ function renderCardList(origin, items, emptyText) {
         <div class="meta">
           <div class="badge">${escapeHtml(dateLabel)}</div>
           <div>Share URL:</div>
-          <div class="url-box">${escapeHtml(shareUrl)}</div>
+          <div class="url-row">
+            <div class="url-box">${escapeHtml(shareUrl)}</div>
+            <button type="button" class="copy-btn" data-copy="${escapeHtml(shareUrl)}">Copy</button>
+          </div>
           <div>Target: <a href="${escapeHtml(item.affiliate_url)}" target="_blank" rel="noopener">${escapeHtml(item.affiliate_url)}</a></div>
         </div>
       </div>`;
@@ -22,13 +25,7 @@ function renderCardList(origin, items, emptyText) {
     .join("\n");
 }
 
-export function renderIndexPage(
-  origin,
-  todayKey,
-  todayItems,
-  archiveItems,
-  errorMsg = "",
-) {
+export function renderIndexPage(origin, todayKey, todayItems, archiveItems, errorMsg = "") {
   const errorHtml = errorMsg
     ? `<div class="error">${escapeHtml(errorMsg)}</div>`
     : "";
@@ -36,13 +33,13 @@ export function renderIndexPage(
   const todayHtml = renderCardList(
     origin,
     todayItems,
-    `Belum ada link yang dibuat untuk hari ini (${todayKey}).`,
+    `Belum ada link yang dibuat untuk hari ini (${todayKey}).`
   );
 
   const archiveHtml = renderCardList(
     origin,
     archiveItems,
-    "Belum ada link di riwayat arsip (maksimal 7 hari terakhir).",
+    "Belum ada link di riwayat arsip (maksimal 7 hari terakhir)."
   );
 
   return `<!DOCTYPE html>
@@ -73,10 +70,36 @@ export function renderIndexPage(
     .empty { color: #94a3b8; font-style: italic; }
     .card { background: #1e293b; border-radius: 10px; padding: 1rem; margin-top: 0.85rem; display: flex; gap: 1rem; align-items: flex-start; }
     .card img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; background: #0f172a; flex-shrink: 0; }
-    .meta { display: grid; gap: 0.35rem; font-size: 0.9rem; min-width: 0; }
+    .meta { display: grid; gap: 0.35rem; font-size: 0.9rem; min-width: 0; flex: 1; }
     .badge { display: inline-block; width: fit-content; background: #334155; color: #e2e8f0; font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 999px; }
-    .url-box { word-break: break-all; background: #0f172a; padding: 0.45rem 0.6rem; border-radius: 6px; font-family: monospace; font-size: 0.85rem; color: #38bdf8; }
+    .url-row { display: flex; gap: 0.5rem; align-items: center; }
+    .url-box { flex: 1; min-width: 0; word-break: break-all; background: #0f172a; padding: 0.45rem 0.6rem; border-radius: 6px; font-family: monospace; font-size: 0.85rem; color: #38bdf8; }
+    .copy-btn { padding: 0.45rem 0.75rem; font-size: 0.82rem; background: #334155; color: #f8fafc; flex-shrink: 0; }
+    .copy-btn:hover { background: #475569; }
+    .copy-btn.copied { background: #16a34a; color: #fff; }
     a { color: #38bdf8; word-break: break-all; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 1.25rem;
+      transform: translate(-50%, 16px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 0.65rem 1rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 9999;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
   </style>
 </head>
 <body>
@@ -104,6 +127,8 @@ export function renderIndexPage(
   <h2>Riwayat Terarsip (7 Hari Terakhir)</h2>
   ${archiveHtml}
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -130,6 +155,58 @@ export function renderIndexPage(
 
     window.addEventListener("appinstalled", () => {
       installBtn.style.display = "none";
+    });
+
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+
+    function showToast(message) {
+      if (!toastEl) return;
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 2000);
+    }
+
+    async function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    document.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".copy-btn");
+      if (!btn) return;
+      const text = btn.getAttribute("data-copy") || "";
+      if (!text) return;
+
+      try {
+        const ok = await copyText(text);
+        if (!ok) throw new Error("copy failed");
+        const prevText = btn.textContent;
+        btn.textContent = "Copied!";
+        btn.classList.add("copied");
+        showToast("Share URL disalin ke clipboard");
+        setTimeout(() => {
+          btn.textContent = prevText || "Copy";
+          btn.classList.remove("copied");
+        }, 1500);
+      } catch {
+        showToast("Gagal menyalin URL");
+      }
     });
   </script>
 </body>
