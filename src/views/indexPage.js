@@ -22,7 +22,13 @@ function renderCardList(origin, items, emptyText) {
     .join("\n");
 }
 
-export function renderIndexPage(origin, todayKey, todayItems, archiveItems, errorMsg = "") {
+export function renderIndexPage(
+  origin,
+  todayKey,
+  todayItems,
+  archiveItems,
+  errorMsg = "",
+) {
   const errorHtml = errorMsg
     ? `<div class="error">${escapeHtml(errorMsg)}</div>`
     : "";
@@ -30,13 +36,13 @@ export function renderIndexPage(origin, todayKey, todayItems, archiveItems, erro
   const todayHtml = renderCardList(
     origin,
     todayItems,
-    `Belum ada link yang dibuat untuk hari ini (${todayKey}).`
+    `Belum ada link yang dibuat untuk hari ini (${todayKey}).`,
   );
 
   const archiveHtml = renderCardList(
     origin,
     archiveItems,
-    "Belum ada link di riwayat arsip (maksimal 7 hari terakhir)."
+    "Belum ada link di riwayat arsip (maksimal 7 hari terakhir).",
   );
 
   return `<!DOCTYPE html>

@@ -20,7 +20,8 @@ export function isValidHttpUrl(raw) {
 }
 
 export function randomSlug(len = 6) {
-  const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
+  const chars =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
   const bytes = new Uint8Array(len);
   crypto.getRandomValues(bytes);
   let out = "";
@@ -37,7 +38,9 @@ export function getDayKey(date = new Date()) {
 
 export function filterArchiveEntries(entries, nowMs) {
   const cutoffMs = nowMs - SEVEN_DAYS_MS;
-  return entries.filter((entry) => new Date(entry.created_at).getTime() >= cutoffMs);
+  return entries.filter(
+    (entry) => new Date(entry.created_at).getTime() >= cutoffMs,
+  );
 }
 
 export async function loadItemsBySlugs(env, slugs) {

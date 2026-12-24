@@ -6,7 +6,7 @@
   "kv_namespaces": [
     {
       "binding": "LINKS_KV",
-      "id": "b8c9a32e713e4cd585dfc7bba4f5954a"
-    }
-  ]
+      "id": "b8c9a32e713e4cd585dfc7bba4f5954a",
+    },
+  ],
 }
