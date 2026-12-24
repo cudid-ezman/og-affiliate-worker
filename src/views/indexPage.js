@@ -54,7 +54,8 @@ export function renderIndexPage(origin, todayKey, todayItems, archiveItems, erro
   <meta name="apple-mobile-web-app-title" content="OG Affiliate" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
   <style>
     body { font-family: system-ui, sans-serif; max-width: 780px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
     h1, h2 { color: #f8fafc; margin-top: 1.75rem; }

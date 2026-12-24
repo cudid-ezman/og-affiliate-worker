@@ -1,4 +1,4 @@
-import { ICON_SVG, SERVICE_WORKER_JS, manifestJson } from "./pwa.js";
+import { ICON_SVG, SERVICE_WORKER_JS, createAppIconPng, manifestJson } from "./pwa.js";
 import {
   SEVEN_DAYS_SECONDS,
   filterArchiveEntries,
@@ -9,6 +9,9 @@ import {
 } from "./utils.js";
 import { renderIndexPage } from "./views/indexPage.js";
 import { renderPreviewPage } from "./views/previewPage.js";
+
+const ICON_192_PNG = createAppIconPng(192);
+const ICON_512_PNG = createAppIconPng(512);
 
 export default {
   async fetch(request, env) {
@@ -36,6 +39,24 @@ export default {
       });
     }
 
+    if (request.method === "GET" && pathname === "/icon-192.png") {
+      return new Response(ICON_192_PNG, {
+        headers: {
+          "content-type": "image/png",
+          "cache-control": "public, max-age=86400",
+        },
+      });
+    }
+
+    if (request.method === "GET" && pathname === "/icon-512.png") {
+      return new Response(ICON_512_PNG, {
+        headers: {
+          "content-type": "image/png",
+          "cache-control": "public, max-age=86400",
+        },
+      });
+    }
+
     if (request.method === "GET" && pathname === "/sw.js") {
       return new Response(SERVICE_WORKER_JS, {
         headers: {
@@ -55,10 +76,7 @@ export default {
 
       const archiveRaw = await env.LINKS_KV.get("_archive");
       const archiveEntries = archiveRaw ? JSON.parse(archiveRaw) : [];
-      const validArchiveEntries = filterArchiveEntries(
-        archiveEntries,
-        now.getTime(),
-      );
+      const validArchiveEntries = filterArchiveEntries(archiveEntries, now.getTime());
       const archiveSlugs = validArchiveEntries.map((entry) => entry.slug);
       const archiveItems = await loadItemsBySlugs(env, archiveSlugs);
 
@@ -69,7 +87,7 @@ export default {
             "content-type": "text/html; charset=utf-8",
             "cache-control": "no-store",
           },
-        },
+        }
       );
     }
 
@@ -81,13 +99,13 @@ export default {
       if (!isValidHttpUrl(affiliateUrl)) {
         return Response.redirect(
           `${origin}/?error=${encodeURIComponent("Pastikan Link Affiliate diawali http(s)://")}`,
-          303,
+          303
         );
       }
       if (!isValidHttpUrl(imageUrlInput)) {
         return Response.redirect(
           `${origin}/?error=${encodeURIComponent("Pastikan URL Foto diawali http(s)://")}`,
-          303,
+          303
         );
       }
 
@@ -106,10 +124,7 @@ export default {
       const dailyKey = `_recent:${todayKey}`;
       const dailyRaw = await env.LINKS_KV.get(dailyKey);
       const dailySlugs = dailyRaw ? JSON.parse(dailyRaw) : [];
-      const updatedDaily = [
-        slug,
-        ...dailySlugs.filter((s) => s !== slug),
-      ].slice(0, 30);
+      const updatedDaily = [slug, ...dailySlugs.filter((s) => s !== slug)].slice(0, 30);
       await env.LINKS_KV.put(dailyKey, JSON.stringify(updatedDaily), {
         expirationTtl: SEVEN_DAYS_SECONDS,
       });
@@ -119,7 +134,7 @@ export default {
       const cleanedArchive = [
         { slug, created_at: createdAt },
         ...filterArchiveEntries(archiveEntries, now.getTime()).filter(
-          (entry) => entry.slug !== slug,
+          (entry) => entry.slug !== slug
         ),
       ].slice(0, 100);
       await env.LINKS_KV.put("_archive", JSON.stringify(cleanedArchive));
@@ -131,13 +146,10 @@ export default {
       const slug = pathname.slice("/p/".length);
       const raw = await env.LINKS_KV.get(`link:${slug}`);
       if (!raw) {
-        return new Response(
-          "<h1>Link tidak ditemukan atau sudah kedaluwarsa</h1>",
-          {
-            status: 404,
-            headers: { "content-type": "text/html; charset=utf-8" },
-          },
-        );
+        return new Response("<h1>Link tidak ditemukan atau sudah kedaluwarsa</h1>", {
+          status: 404,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        });
       }
       const item = JSON.parse(raw);
       const shareUrl = `${origin}/p/${encodeURIComponent(slug)}`;
