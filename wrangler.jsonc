@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "og-affiliate-preview",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-22",
+  "kv_namespaces": [
+    {
+      "binding": "LINKS_KV",
+      "id": "b8c9a32e713e4cd585dfc7bba4f5954a"
+    }
+  ]
+}
